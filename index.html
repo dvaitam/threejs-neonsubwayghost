@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Subway Ghost</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Exo+2:wght@500;600;700;800;900&family=Orbitron:wght@500;600;700;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="c"></canvas>
+
+    <div id="float-layer"></div>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hidden">
+      <!-- TOP LEFT: player vitals -->
+      <div id="hud-tl">
+        <div class="orion-panel">
+          <div class="orion-portrait">
+            <img src="assets/ui/icon_portrait.png" alt="" id="img-portrait" />
+          </div>
+          <div class="orion-body">
+            <div class="orion-name-row">
+              <span class="orion-name">CONDUCTOR ORION</span>
+              <span class="orion-lv">LV. <b id="hud-lv">24</b></span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-lab">INTEGRITY</span>
+              <div class="stat-track">
+                <i id="bar-integrity" class="fill-integrity"></i>
+              </div>
+              <span class="stat-num" id="hud-integrity">2,000 / 2,000</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-lab">AETHER MANA</span>
+              <div class="stat-track">
+                <i id="bar-mana" class="fill-mana"></i>
+              </div>
+              <span class="stat-num" id="hud-mana">800 / 800</span>
+            </div>
+            <div class="orion-pills">
+              <span class="pill pill-cyan">LANTERN BEAM <b id="hud-beam-pct">+0%</b></span>
+              <span class="pill pill-pink">PET LINK: <b id="hud-link">HARMONY</b></span>
+              <span class="pill pill-gold" id="pill-aura">SHOCK AURA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEFT: combo -->
+      <div id="hud-combo">
+        <div class="combo-num"><span id="hud-combo-n">0</span><span class="combo-x">x</span></div>
+        <div class="combo-lab">SPECTRAL COMBO</div>
+        <div class="combo-syn" id="hud-synergy">PET SYNERGY ACTIVE +150% CRIT</div>
+      </div>
+
+      <!-- TOP CENTER: title + wave -->
+      <div id="hud-title">
+        <div class="title-word">
+          <i class="dot"></i> NEON SUBWAY GHOST <i class="dot"></i>
+        </div>
+        <div class="wave-pill">
+          <span class="wave-mag">WAVE <b id="hud-wave">01</b> / 10</span>
+          <span class="wave-sep">·</span>
+          <span class="wave-mag" id="hud-arena">TERMINAL ABYSS</span>
+          <span class="wave-div">|</span>
+          <span class="wave-score">SCORE: <b id="hud-score">0</b></span>
+        </div>
+        <div class="obj-pill">
+          OBJECTIVE: PURGE VOID RAIL WRAITH &amp; GLITCH SPECTERS
+          [<span id="hud-obj">0/5</span> COMPLETE]
+        </div>
+      </div>
+
+      <!-- TOP RIGHT: debug + radar -->
+      <div id="hud-tr">
+        <div class="dbg-panel">
+          <div>ENGINE: THREE.JS</div>
+          <div>FRAME: <span id="hud-fps">60.0</span> FPS</div>
+          <div>ARENA: DEPTH <span id="hud-depth">-48</span>M</div>
+          <div>LINK: <span id="hud-sync">SYNCHRONIZED</span></div>
+        </div>
+        <div class="radar-wrap">
+          <canvas id="radar" width="148" height="148"></canvas>
+        </div>
+      </div>
+
+      <!-- BOTTOM LEFT: pet companion -->
+      <div id="hud-bl">
+        <div class="spark-panel">
+          <div class="spark-head">
+            <div class="spark-title">
+              AI COMPANION // <span class="spark-name">“SPARK”</span>
+              <div class="spark-sub">(SPIRIT CAT)</div>
+            </div>
+            <div class="stance-row">
+              <button type="button" class="stance on" data-stance="assist" id="st-assist">ASSIST</button>
+              <button type="button" class="stance" data-stance="aggressive" id="st-agg">AGGRESSIVE</button>
+              <button type="button" class="stance" data-stance="defend" id="st-def">DEFEND</button>
+            </div>
+          </div>
+          <div class="vital-row">
+            <span class="vital-lab">SPIRIT VITALITY</span>
+            <div class="vital-track"><i id="bar-spirit"></i></div>
+            <span class="vital-num" id="hud-spirit">680 / 680</span>
+          </div>
+          <div class="abil-row">
+            <button type="button" class="abil abil-q" data-abil="strike" id="ab-q">
+              <span class="abil-key">[Q]</span>
+              <span class="abil-name">STRIKE</span>
+              <span class="abil-st" id="st-q">READY</span>
+            </button>
+            <button type="button" class="abil" data-abil="vortex" id="ab-e">
+              <span class="abil-key">[E]</span>
+              <span class="abil-name">VORTEX</span>
+              <span class="abil-st" id="st-e">READY</span>
+            </button>
+            <button type="button" class="abil" data-abil="shield" id="ab-r">
+              <span class="abil-key">[R]</span>
+              <span class="abil-name">SHIELD</span>
+              <span class="abil-st" id="st-r">READY</span>
+            </button>
+            <button type="button" class="abil" data-abil="recall" id="ab-f">
+              <span class="abil-key">[F]</span>
+              <span class="abil-name">RECALL</span>
+              <span class="abil-st" id="st-f">READY</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM CENTER: boss bar -->
+      <div id="hud-bc" class="hidden">
+        <div class="boss-meta">
+          <span class="boss-name" id="hud-boss-name">VOID RAIL WRAITH [ELITE CORRUPTION]</span>
+          <span class="boss-pct" id="hud-boss-pct">100% INTEGRITY</span>
+        </div>
+        <div class="boss-track">
+          <i id="bar-boss"></i>
+        </div>
+      </div>
+
+      <!-- BOTTOM RIGHT: keybinds -->
+      <div id="hud-br">
+        <div class="keys-panel">
+          <div class="key-slot">
+            <div class="key-tag">LMB</div>
+            <img src="assets/ui/icon_lantern.png" alt="" />
+            <div class="key-lab">LANTERN</div>
+          </div>
+          <div class="key-slot">
+            <div class="key-tag">RMB</div>
+            <img src="assets/ui/icon_ticket.png" alt="" />
+            <div class="key-lab">TICKET<br/>BURST</div>
+          </div>
+          <div class="key-slot">
+            <div class="key-tag">SPACE</div>
+            <img src="assets/ui/icon_dash.png" alt="" />
+            <div class="key-lab">GHOST<br/>DASH</div>
+          </div>
+          <div class="key-slot">
+            <div class="key-tag">SHIFT</div>
+            <img src="assets/ui/icon_thrurail.png" alt="" />
+            <div class="key-lab">THRU<br/>RAIL</div>
+          </div>
+          <div class="key-slot key-ult" id="slot-ult">
+            <div class="key-tag key-tag-gold">X HOLD</div>
+            <img src="assets/ui/icon_train.png" alt="" />
+            <div class="key-lab">GHOST<br/>TRAIN</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MENU -->
+    <div id="menu">
+      <div class="menu-card">
+        <div class="menu-art">
+          <img src="assets/sprites/player_conductor.png" alt="" id="menu-hero" />
+          <img src="assets/sprites/spark_pet.png" alt="" class="menu-spark" />
+        </div>
+        <div class="title-word big"><i class="dot"></i> NEON SUBWAY GHOST <i class="dot"></i></div>
+        <div class="menu-sub">TERMINAL ABYSS · 3D ARENA COMBAT</div>
+        <p class="menu-blurb">
+          You are <b>Conductor Orion</b>, a neon subway ghost. Command your
+          cooperative AI pet <b>Spark</b> — order STRIKE, VORTEX, SHIELD, or RECALL —
+          and purge the Void Rail Wraith across ten waves.
+        </p>
+        <button id="btn-play" type="button">BOARD THE TRAIN</button>
+        <div class="menu-controls">
+          <div><kbd>W A S D</kbd> / arrows — move</div>
+          <div><kbd>Mouse</kbd> — aim · <kbd>LMB</kbd> lantern · <kbd>RMB</kbd> ticket burst</div>
+          <div><kbd>Space</kbd> dash · <kbd>Shift</kbd> thru-rail · <kbd>X</kbd> hold ghost train</div>
+          <div><kbd>Q E R F</kbd> pet orders · <kbd>1 2 3</kbd> pet stance</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results" class="hidden">
+      <div class="menu-card">
+        <div class="title-word"><i class="dot"></i> <span id="res-head">TERMINAL CLEARED</span> <i class="dot"></i></div>
+        <div class="menu-sub" id="res-sub">WAVE 10 COMPLETE</div>
+        <div class="res-grid">
+          <div>SCORE <b id="res-score">0</b></div>
+          <div>BEST COMBO <b id="res-combo">0x</b></div>
+          <div>WRAITHS <b id="res-wraiths">0</b></div>
+          <div>SPECTERS <b id="res-specters">0</b></div>
+        </div>
+        <button id="btn-again" type="button">RIDE AGAIN</button>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+    <div id="wave-banner" class="hidden"></div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
